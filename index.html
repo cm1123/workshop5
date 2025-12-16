@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>課程時段票選</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* 設定全域字體為 Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* 輕微灰色背景 */
+        }
+        /* 定義 modal 進入/離開的動畫 */
+        .modal-transition {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- 主投票表單容器 -->
+    <div class="w-full max-w-lg bg-white p-6 sm:p-8 rounded-xl shadow-2xl">
+        <header class="mb-6 border-b pb-4">
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-1">
+                檢驗數位化：M365 Power Platform 工作坊
+            </h1>
+            <p class="text-sm text-indigo-600 font-semibold">課程時段票選</p>
+        </header>
+
+        <p class="text-gray-600 mb-6 text-sm sm:text-base">
+            為配合臨床排班/業務調整，請協助票選您可參加課程的時段。
+        </p>
+
+        <form id="voteForm" class="space-y-6">
+            <!-- 姓名 (必填) -->
+            <div>
+                <label for="name" class="block text-sm font-medium text-gray-700 mb-1">
+                    姓名 <span class="text-red-500">*</span>
+                </label>
+                <input type="text" id="name" name="name" required
+                       placeholder="請輸入您的姓名"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+            </div>
+
+            <!-- 組別 (必填) -->
+            <div>
+                <label for="group" class="block text-sm font-medium text-gray-700 mb-1">
+                    組別 <span class="text-red-500">*</span>
+                </label>
+                <select id="group" name="group" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 bg-white appearance-none transition duration-150">
+                    <option value="">-- 請選擇您的組別 --</option>
+                    <option value="細菌組">細菌組</option>
+                    <option value="血液組">血液組</option>
+                    <option value="血庫組">血庫組</option>
+                    <option value="鏡檢組">鏡檢組</option>
+                    <option value="生化免疫組">生化免疫組</option>
+                    <option value="特殊檢驗組">特殊檢驗組</option>
+                    <option value="臨床服務組">臨床服務組</option>
+                    <option value="品保教學">品保教學</option>
+                </select>
+            </div>
+
+            <!-- 時段 (單選)(必填) -->
+            <fieldset>
+                <legend class="text-sm font-medium text-gray-700 mb-2">
+                    可參加時段 (單選) <span class="text-red-500">*</span>
+                </legend>
+                <div class="space-y-3 p-4 bg-indigo-50 rounded-lg border border-indigo-200">
+                    <div class="flex items-center">
+                        <input id="time1" name="timeslot" type="radio" value="1/06(二)14-17" required
+                               class="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500">
+                        <label for="time1" class="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
+                            1/06(二) 14:00 - 17:00
+                        </label>
+                    </div>
+                    <div class="flex items-center">
+                        <input id="time2" name="timeslot" type="radio" value="1/7(三)14-17"
+                               class="h-4 w-4 text-indigo-600 border-gray-300 focus:ring-indigo-500">
+                        <label for="time2" class="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
+                            1/07(三) 14:00 - 17:00
+                        </label>
+                    </div>
+                </div>
+            </fieldset>
+            
+            <!-- 錯誤訊息區塊 -->
+            <div id="errorMessage" class="hidden p-3 text-sm text-red-700 bg-red-100 border border-red-300 rounded-lg transition duration-300">
+                請填寫所有必填欄位！
+            </div>
+
+            <!-- 送出按鈕 -->
+            <div>
+                <button type="submit"
+                        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-md text-base font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-200 ease-in-out transform hover:scale-[1.01]">
+                    送出票選結果
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 成功通知視窗 (Modal) -->
+    <div id="successModal" class="fixed inset-0 bg-gray-600 bg-opacity-75 hidden items-center justify-center p-4 z-50"
+         style="backdrop-filter: blur(5px);">
+        
+        <div id="modalContent" class="bg-white rounded-xl p-8 max-w-sm w-full text-center shadow-3xl modal-transition"
+             style="transform: scale(0.9); opacity: 0;">
+            
+            <div class="flex justify-center mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+            </div>
+
+            <h2 class="text-2xl font-bold text-gray-900 mb-3">
+                投票成功！
+            </h2>
+            <p class="text-gray-600 mb-6">
+                感謝您的參與。您的課程時段票選結果已成功送出。
+            </p>
+            
+            <div id="summaryText" class="text-left bg-gray-100 p-4 rounded-lg text-sm mb-6">
+                <!-- 投票摘要將由 JavaScript 填入 -->
+            </div>
+
+            <button onclick="closeModal()"
+                    class="w-full py-2 px-4 border border-transparent rounded-lg shadow-sm text-base font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150">
+                確認
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM 元素
+        const form = document.getElementById('voteForm');
+        const modal = document.getElementById('successModal');
+        const modalContent = document.getElementById('modalContent');
+        const errorMessage = document.getElementById('errorMessage');
+        const summaryText = document.getElementById('summaryText');
+        const submitButton = document.querySelector('#voteForm button[type="submit"]');
+
+        // IMPORTANT: Apps Script Web 應用程式 URL 已替換
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwpMVc5AnpE1SZTWnaKwQuflYlw0YAP7SlNin0kxJiAzL5KPWIp6jsGg1ksIwgcJ5lqVA/exec'; 
+
+        /**
+         * 顯示成功通知視窗
+         */
+        function showModal(name, group, timeslot) {
+            // 填入摘要資訊
+            summaryText.innerHTML = `
+                <p><strong class="text-gray-800">姓名:</strong> ${name}</p>
+                <p><strong class="text-gray-800">組別:</strong> ${group}</p>
+                <p><strong class="text-gray-800">時段:</strong> ${timeslot}</p>
+            `;
+
+            // 顯示 Modal 背景
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            // 添加動畫效果
+            setTimeout(() => {
+                modalContent.style.opacity = '1';
+                modalContent.style.transform = 'scale(1)';
+            }, 10); // 稍微延遲以確保動畫生效
+        }
+
+        // 關閉成功通知視窗
+        window.closeModal = function() {
+            // 移除動畫效果
+            modalContent.style.opacity = '0';
+            modalContent.style.transform = 'scale(0.9)';
+
+            // 隱藏 Modal 背景
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300); // 等待動畫結束後隱藏
+        }
+
+        // 處理表單提交
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault(); // 阻止表單的預設提交行為
+
+            // 執行前端表單驗證 (checkValidity())
+            if (!form.checkValidity()) {
+                errorMessage.textContent = '請填寫所有必填欄位！';
+                errorMessage.classList.remove('hidden');
+                setTimeout(() => { errorMessage.classList.add('hidden'); }, 5000);
+                return;
+            }
+            
+            // 檢查是否已設定 Apps Script URL (理論上已設定，但保留檢查以防萬一)
+            if (WEB_APP_URL.includes('YOUR_DEPLOYED_WEB_APP_URL_HERE')) {
+                errorMessage.textContent = '錯誤：Apps Script URL 尚未設定。';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            // 隱藏錯誤訊息 (如果之前有顯示)
+            errorMessage.classList.add('hidden');
+
+            // 獲取表單數據
+            const name = document.getElementById('name').value.trim();
+            const groupSelect = document.getElementById('group');
+            const group = groupSelect.options[groupSelect.selectedIndex].value;
+            const timeslotInput = document.querySelector('input[name="timeslot"]:checked');
+            // 注意：如果 radio button 沒有被選中，timeslot 將為空字串，但表單驗證會確保其有值
+            const timeslot = timeslotInput ? timeslotInput.value : '';
+
+            // 禁用按鈕並顯示載入狀態
+            submitButton.disabled = true;
+            submitButton.innerHTML = `
+                <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                送出中...`;
+            
+            // 準備提交的數據 (FormData 格式， Apps Script 的 doPost 可以直接解析)
+            const formData = new FormData();
+            formData.append('name', name);
+            formData.append('group', group);
+            formData.append('timeslot', timeslot);
+
+            try {
+                // 發送數據到 Google Apps Script
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    body: formData, 
+                    mode: 'cors' 
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.status === 'success') {
+                        // 提交成功，顯示成功視窗
+                        showModal(name, group, timeslot);
+                        // 清空表單
+                        form.reset();
+                    } else {
+                         // Apps Script 內部錯誤
+                        errorMessage.textContent = `伺服器處理錯誤: ${result.message || '未知錯誤'}`;
+                        errorMessage.classList.remove('hidden');
+                    }
+                } else {
+                    // 網路或 Apps Script 部署問題
+                    errorMessage.textContent = `資料提交失敗。伺服器回應錯誤代碼: ${response.status}。請檢查 Apps Script 部署。`;
+                    errorMessage.classList.remove('hidden');
+                }
+
+            } catch (error) {
+                console.error('提交錯誤:', error);
+                errorMessage.textContent = `網路錯誤或提交請求失敗，請檢查連線或 Web 應用程式 URL。`;
+                errorMessage.classList.remove('hidden');
+            } finally {
+                // 恢復按鈕狀態
+                submitButton.disabled = false;
+                submitButton.innerHTML = '送出票選結果';
+            }
+        });
+
+        // 允許點擊 Modal 外部關閉 (可選)
+        modal.addEventListener('click', function(event) {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
